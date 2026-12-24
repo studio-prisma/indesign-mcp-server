@@ -24,6 +24,9 @@ Base: upstream v1.0.0 (6cc1192)
   (from upstream).
 - CI: all GitHub actions pinned to commit SHAs instead of tags; actionlint runs from the shared
   action in `github-config-security-workflow` with checksum check (security workflow v1.2.1).
+- CI: the release workflow sets up Node without the package manager cache.
+- Two invisible characters in string literals (U+FEFF, U+200C) are written as escapes; the strings
+  are unchanged.
 
 ## [4.0.0] - 2026-11-24
 

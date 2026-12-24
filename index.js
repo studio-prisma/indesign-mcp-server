@@ -2482,7 +2482,7 @@ CAUTION: Only do this if you understand the risks and have verified the operatio
                 if (content.length === 0) {
                   result += "(empty frame)";
                 } else {
-                  result += content.replace(/\\r/g, "↵").replace(/\\n/g, "↵").replace(/\\t/g, "→").replace(/\\u00A0/g, "␣").replace(/\\u2002/g, "⎵").replace(/\\u2003/g, "⎸").replace(/\\u2004/g, "⅓").replace(/\\u2005/g, "¼").replace(/\\u2006/g, "⅙").replace(/\\u2007/g, "♦").replace(/\\u2008/g, "⅛").replace(/\\u2009/g, "◦").replace(/\\u200A/g, "·").replace(/\\u200B/g, "‌").replace(/\\u202F/g, "◦").replace(/\\u205F/g, "▪");
+                  result += content.replace(/\\r/g, "↵").replace(/\\n/g, "↵").replace(/\\t/g, "→").replace(/\\u00A0/g, "␣").replace(/\\u2002/g, "⎵").replace(/\\u2003/g, "⎸").replace(/\\u2004/g, "⅓").replace(/\\u2005/g, "¼").replace(/\\u2006/g, "⅙").replace(/\\u2007/g, "♦").replace(/\\u2008/g, "⅛").replace(/\\u2009/g, "◦").replace(/\\u200A/g, "·").replace(/\\u200B/g, "\u200C").replace(/\\u202F/g, "◦").replace(/\\u205F/g, "▪");
                 }
                 result += "\\n";
               }
