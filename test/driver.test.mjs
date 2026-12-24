@@ -123,3 +123,17 @@ test('the AppleScript runner still drops undo grouping for undoName null', () =>
   assert.ok(!buildAppleScriptRunner('/tmp/s.jsx', null).includes('undo mode'));
   assert.ok(buildAppleScriptRunner('/tmp/s.jsx', 'create_rectangle').includes('undo mode entire script'));
 });
+
+test('the AppleScript runner addresses InDesign by bundle ID, not by version', () => {
+  const as = buildAppleScriptRunner('/tmp/s.jsx', 'create_rectangle');
+  assert.ok(as.includes('tell application id "com.adobe.InDesign"'));
+  assert.ok(!/Adobe InDesign 20\d\d/.test(as));
+  assert.equal(as.match(/do script/g).length, 1, 'the script must run exactly once');
+});
+
+test('the PowerShell runner tries InDesign 2027 first and the generic ProgID last', () => {
+  const ps = buildPowerShellRunner('C:\\tmp\\s.jsx', 'create_rectangle');
+  const ids = ps.match(/\$progIds = @\((.*)\)/)[1].split(', ');
+  assert.equal(ids[0], "'InDesign.Application.2027'");
+  assert.equal(ids.at(-1), "'InDesign.Application'");
+});

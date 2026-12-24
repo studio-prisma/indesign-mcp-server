@@ -13,9 +13,24 @@ desktop.ini
 *.bak
 *.tmp
 *.log
+logs
 *~
+*.sublime-*
 
-# Build output
+# Runtime data
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# Environment / secrets
+.env
+.git-credentials
+
+# Coverage / build output
+coverage/
+.nyc_output
+build/Release
 dist/
 *.zip
 
@@ -32,10 +47,13 @@ private/
 
 # Node
 node_modules/
+jspm_packages/
 npm-debug.log*
+yarn-debug.log*
 yarn-error.log*
 .npm
 *.tgz
+.yarn-integrity
 
 # InDesign MCP server
 # Artefacts the upstream executor wrote into the repository directory.

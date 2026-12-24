@@ -7,8 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+Base: upstream v1.0.0 (6cc1192)
+
+### Added
+
+- InDesign 2027 on Windows: its ProgID is tried first. If several versions are
+  installed, the newest one is used, as before.
+
 ### Changed
 
+- macOS: InDesign is addressed by its bundle ID (`com.adobe.InDesign`) instead
+  of a list of versioned application names, taken over from upstream. This covers
+  2027 and later versions, and errors from `osascript` are no longer replaced by
+  a general "not found or not running".
+- `.gitignore` also covers `.env`, `.git-credentials`, coverage and runtime files
+  (from upstream).
 - CI: all GitHub actions pinned to commit SHAs instead of tags; actionlint runs from the shared
   action in `github-config-security-workflow` with checksum check (security workflow v1.2.1).
 

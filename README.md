@@ -5,7 +5,7 @@
 [![InDesign 21.x](https://img.shields.io/badge/InDesign-21.x-ff3366.svg)](https://www.adobe.com/products/indesign.html)
 [![Node 18+](https://img.shields.io/badge/Node-18%2B-339933.svg)](https://nodejs.org/)
 [![Tools 89](https://img.shields.io/badge/tools-89-6236ff.svg)](#what-it-can-do)
-[![Tests 315](https://img.shields.io/badge/tests-315-brightgreen.svg)](#tests)
+[![Tests 333](https://img.shields.io/badge/tests-333-brightgreen.svg)](#tests)
 
 Drive Adobe InDesign from Claude Desktop or any MCP client — build documents,
 place text and images, restyle and rearrange what is already there, check the
@@ -284,11 +284,11 @@ characters.
 
 | | upstream | here |
 |---|---|---|
-| Platform | macOS only, via `osascript` | Windows via PowerShell + COM; macOS unchanged |
+| Platform | macOS only, via `osascript` | Windows via PowerShell + COM; macOS via `osascript` |
 | Temp files | fixed names in the repository directory | per-process directory under `os.tmpdir()`, mode 0700, cleaned up on exit |
 | Arguments | interpolated into script source | typed and validated at 366 interpolation sites |
 | Feedback | reports what it did | reports what the document looks like |
-| Tests | none | 306 |
+| Tests | none | 333 |
 
 Argument validation lives in [lib/jsx-safe.js](lib/jsx-safe.js): `str`, `num`,
 `index`, `measure`, `bool`, `enumOf`, `jsxPath`, `json`, `numList`. Values that
@@ -306,7 +306,7 @@ that does not have to be found one tool at a time again.
 ## Tests
 
 ```bash
-npm test              # 306 cases, no InDesign required
+npm test              # 333 cases, no InDesign required
 npm run lint          # syntax across all modules
 npm run verify-api    # DOM names against the running application
 ```
@@ -343,8 +343,8 @@ return messages.
 
 - Windows is verified on Windows 11 with InDesign 21.5. Other versions should
   work through the generic ProgID but are untested.
-- macOS support is inherited from upstream and not covered by the end-to-end
-  tests here.
+- macOS support follows upstream: InDesign is addressed by its bundle ID, so
+  the version does not matter. It is not covered by the end-to-end tests here.
 - Tools act on the active document; there is no document selection.
 - Not wrapped, but reachable through `set_properties`: interactive features
   (hyperlinks, buttons), articles, guides and the ink manager - anything that
