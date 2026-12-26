@@ -156,6 +156,31 @@ test('ID-4: a link inside an allowed directory that leads outside is refused', (
   }
 });
 
+test('ID-4: a link whose target does not exist yet is refused', (t) => {
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'indesign-outside-'));
+  const link = path.join(WORK, 'dangling');
+  try {
+    fs.symlinkSync(path.join(outside, 'later'), link, 'junction');
+  } catch (e) {
+    t.skip(`cannot create a link here: ${e.code}`);
+    return;
+  }
+  try {
+    assert.throws(
+      () => validateFilePath(path.join(link, 'x.pdf'), [WORK], { extensions: EXT.pdf }),
+      /Access denied/
+    );
+    // An unresolvable entry in the list neither opens anything nor blocks the rest.
+    const ok = path.join(WORK, 'x.pdf');
+    assert.equal(validateFilePath(ok, [link, WORK]),
+      path.join(fs.realpathSync.native(WORK), 'x.pdf'));
+    assert.throws(() => validateFilePath(path.join(link, 'x.pdf'), [link]), /Access denied/);
+  } finally {
+    fs.rmSync(link, { force: true, recursive: false });
+    fs.rmSync(outside, { force: true, recursive: true });
+  }
+});
+
 // ------------------------------------------------------------------ ID-2
 
 test('ID-2: set_properties refuses file, path, script and prototype properties', () => {
