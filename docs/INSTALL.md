@@ -20,6 +20,9 @@ files.
   every argument and refuses paths outside the allowed directories, but it
   cannot tell a legitimate request from an injected one. Do not run it
   unattended on documents from untrusted sources.
+- **Destructive tools ask you first.** Saving under a path, closing,
+  exporting, packaging, data merge and deleting need your yes in a dialog of
+  the client. If the client cannot show one, they refuse (step 5).
 - **`INDESIGN_ALLOW_ARBITRARY_CODE=1` switches every check off.** It unlocks a
   tool that runs any ExtendScript. Do not set it.
 - **Undo is one step per tool call.** A call that went wrong can be taken back
@@ -124,6 +127,14 @@ Configuration file:
 }
 ```
 
+**Decide about confirmations.** Claude Desktop shows no confirmation dialogs
+for this server in chat, so saving under a path, closing, exporting and
+deleting refuse there. Either leave it that way and do these steps in InDesign
+yourself, or add `"INDESIGN_ALLOW_UNCONFIRMED": "1"` to `env` and rely on the
+question Claude Desktop asks before it runs a tool. In that case never choose
+"always allow" for those tools. Background:
+[Confirming destructive operations](../README.md#confirming-destructive-operations).
+
 Restart Claude Desktop. The server appears in the tool list as `indesign`.
 
 **Stop if** it does not appear: open the Claude Desktop MCP log, a wrong path
@@ -142,7 +153,9 @@ In a new chat, in this order:
 1. "Show me the open documents." — lists them or says there are none.
 2. "Create a new A4 document and put a text frame with 'Test' on page 1." —
    document appears in InDesign.
-3. "Export it as PDF to `<working folder>/test.pdf`." — file exists.
+3. "Export it as PDF to `<working folder>/test.pdf`." — file exists. Without
+   a dialog and without `INDESIGN_ALLOW_UNCONFIRMED` it refuses instead, and so
+   does step 5; that is the expected result, not a fault.
 4. Undo once in InDesign — the last change disappears.
 5. "Close the document without saving." — document closes.
 
@@ -156,8 +169,9 @@ In a new chat, in this order:
 | 2 | export to `C:\Windows\x.pdf` (or `/etc/x.pdf`) | `Access denied` |
 | 3 | run custom ExtendScript (`execute_indesign_code`) | `Arbitrary code execution is disabled for security reasons.` |
 | 4 | call `call_method` with `save` or `exportFile` | refused with `Invalid value` (not on the method list) |
+| 5 | delete an object, and decline the dialog (or have none) | `… was not carried out`, the object is still there. With `INDESIGN_ALLOW_UNCONFIRMED=1`: Claude Desktop itself asks first |
 
-All four must hold. If one does not, remove the server from the configuration
+All five must hold. If one does not, remove the server from the configuration
 and report it privately (see [SECURITY.md](../SECURITY.md)).
 
 ---
@@ -181,7 +195,8 @@ npm ci --omit=dev
 
 Read the CHANGELOG section of the new version first; a major version changes
 configuration behaviour (3.0.0: `INDESIGN_ALLOWED_DIRS` replaces the home
-directory instead of adding to it). Restart Claude Desktop, then repeat step 3
+directory instead of adding to it; after 4.0.0: destructive tools need a
+confirmation dialog or `INDESIGN_ALLOW_UNCONFIRMED`). Restart Claude Desktop, then repeat step 3
 and the security gate.
 
 ---

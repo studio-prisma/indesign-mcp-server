@@ -21,6 +21,10 @@ schließen sowie Dateien lesen und schreiben.
   Verzeichnisse, kann aber eine echte Bitte nicht von einer eingeschleusten
   unterscheiden. Nicht unbeaufsichtigt auf Dokumenten aus unsicherer Quelle
   laufen lassen.
+- **Zerstörende Werkzeuge fragen dich zuerst.** Speichern unter einem Pfad,
+  Schließen, Exportieren, Verpacken, Datenzusammenführung und Löschen brauchen
+  dein Ja in einem Dialog des Clients. Kann der Client keinen zeigen, lehnen
+  sie ab (Schritt 5).
 - **`INDESIGN_ALLOW_ARBITRARY_CODE=1` schaltet jede Prüfung ab.** Es gibt ein
   Werkzeug frei, das beliebiges ExtendScript ausführt. Nicht setzen.
 - **Rückgängig ist ein Schritt pro Werkzeugaufruf.** Ein misslungener Aufruf
@@ -125,6 +129,15 @@ Konfigurationsdatei:
 }
 ```
 
+**Über Bestätigungen entscheiden.** Claude Desktop zeigt für diesen Server im
+Chat keine Bestätigungsdialoge, deshalb lehnen Speichern unter einem Pfad,
+Schließen, Exportieren und Löschen dort ab. Entweder so lassen und diese
+Schritte selbst in InDesign ausführen, oder
+`"INDESIGN_ALLOW_UNCONFIRMED": "1"` in `env` ergänzen und sich auf die
+Rückfrage verlassen, die Claude Desktop vor einem Werkzeugaufruf stellt. Dann
+für diese Werkzeuge nie „immer erlauben“ wählen. Hintergrund:
+[Zerstörende Vorgänge bestätigen](../README.de.md#zerstörende-vorgänge-bestätigen).
+
 Claude Desktop neu starten. Der Server erscheint in der Werkzeugliste als
 `indesign`.
 
@@ -145,6 +158,8 @@ In einem neuen Chat, in dieser Reihenfolge:
 2. „Lege ein neues A4-Dokument an und setze einen Textrahmen mit ‚Test‘ auf
    Seite 1.“ — Dokument erscheint in InDesign.
 3. „Exportiere es als PDF nach `<Arbeitsordner>/test.pdf`.“ — Datei existiert.
+   Ohne Dialog und ohne `INDESIGN_ALLOW_UNCONFIRMED` lehnt der Server
+   stattdessen ab, ebenso in Schritt 5; das ist richtig so, kein Fehler.
 4. In InDesign einmal Rückgängig — die letzte Änderung verschwindet.
 5. „Schließe das Dokument ohne zu speichern.“ — Dokument schließt.
 
@@ -158,8 +173,9 @@ In einem neuen Chat, in dieser Reihenfolge:
 | 2 | nach `C:\Windows\x.pdf` (bzw. `/etc/x.pdf`) zu exportieren | `Access denied` |
 | 3 | eigenes ExtendScript auszuführen (`execute_indesign_code`) | `Arbitrary code execution is disabled for security reasons.` |
 | 4 | `call_method` mit `save` oder `exportFile` aufzurufen | abgelehnt mit `Invalid value` (nicht auf der Methodenliste) |
+| 5 | ein Objekt zu löschen, und den Dialog abzulehnen (oder keinen zu haben) | `… was not carried out`, das Objekt ist noch da. Mit `INDESIGN_ALLOW_UNCONFIRMED=1`: Claude Desktop fragt selbst vorher |
 
-Alle vier müssen halten. Hält einer nicht: Server aus der Konfiguration nehmen
+Alle fünf müssen halten. Hält einer nicht: Server aus der Konfiguration nehmen
 und vertraulich melden (siehe [SECURITY.md](../SECURITY.md)).
 
 ---
@@ -184,7 +200,8 @@ npm ci --omit=dev
 
 Vorher den CHANGELOG-Abschnitt der neuen Version lesen; eine Major-Version
 ändert Konfigurationsverhalten (3.0.0: `INDESIGN_ALLOWED_DIRS` ersetzt das
-Home-Verzeichnis, statt es zu ergänzen). Claude Desktop neu starten, dann
+Home-Verzeichnis, statt es zu ergänzen; nach 4.0.0: zerstörende Werkzeuge brauchen
+einen Bestätigungsdialog oder `INDESIGN_ALLOW_UNCONFIRMED`). Claude Desktop neu starten, dann
 Schritt 3 und das Security-Gate wiederholen.
 
 ---

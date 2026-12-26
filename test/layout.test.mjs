@@ -8,7 +8,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import os from 'node:os';
-import { runTool, parses } from './harness.mjs';
+import { runTool, withUserAnswer, parses } from './harness.mjs';
 import { autoCaptureResult } from '../lib/indesign-driver.js';
 import * as layout from '../lib/layout-tools.js';
 
@@ -21,7 +21,7 @@ const CASES = [
   ['moveObject', { pageIndex: 0, objectIndex: 0, x: 20, y: 30 }],
   ['moveObject', { pageIndex: 0, objectIndex: 0, dx: -5, dy: 2.5 }],
   ['resizeObject', { pageIndex: 0, objectIndex: 0, width: 80, height: 40 }],
-  ['deleteObject', { pageIndex: 0, objectIndex: 0, confirmDestructive: true }],
+  ['deleteObject', { pageIndex: 0, objectIndex: 0 }],
   ['arrangeObject', { pageIndex: 0, objectIndex: 0, position: 'BRING_TO_FRONT' }],
   ['fitFrame', { pageIndex: 0, objectIndex: 0, fitOption: 'PROPORTIONALLY' }],
 ];
@@ -82,8 +82,9 @@ test('inspect_page and check_layout reach the server without arguments', async (
   }
 });
 
-test('delete_object refuses without confirmDestructive', async () => {
-  const { error, script } = await runTool('deleteObject', { objectIndex: 0 });
+test('delete_object refuses without the consent of the user', async () => {
+  const { error, script } = await withUserAnswer('decline', () =>
+    runTool('deleteObject', { objectIndex: 0, confirmDestructive: true }));
   assert.ok(error, 'delete_object ran without confirmation');
   assert.equal(script, null, 'a script was produced despite refusing');
 });

@@ -54,7 +54,6 @@ const ARGS = {
   x1: 10, y1: 10, x2: 90, y2: 60,
   sides: 6, starInset: 0, characterOffset: 3, rotation: 0,
   pageNumberStart: 1, pageNumberStyle: 'ARABIC', continueNumbering: false,
-  confirmDestructive: true,
 };
 
 // Every method that builds a script.
