@@ -14,7 +14,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import os from 'node:os';
 import path from 'node:path';
-import { runTool, parses } from './harness.mjs';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import { runTool, parses, loadServer } from './harness.mjs';
 import {
   str, num, index, measure, enumOf, bool, ALLOWED, validateFilePath, buildAllowedDirs,
 } from '../lib/jsx-safe.js';
@@ -260,6 +262,30 @@ test('execute_indesign_code stays locked without the opt-in', async () => {
   const { error, script } = await runTool('executeInDesignCode', { code: 'app.quit();' });
   const locked = Boolean(error) || script === null || /disabled|not enabled/i.test(String(script));
   assert.ok(locked, 'executeInDesignCode was reachable without INDESIGN_ALLOW_ARBITRARY_CODE');
+});
+
+test('ID-7: execute_indesign_code is only listed with the opt-in', async () => {
+  const saved = process.env.INDESIGN_ALLOW_ARBITRARY_CODE;
+  const { InDesignMCPServer } = await loadServer();
+  const client = new Client({ name: 'test', version: '1' });
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  await Promise.all([new InDesignMCPServer().server.connect(a), client.connect(b)]);
+  const names = async () => (await client.listTools()).tools.map((t) => t.name);
+  try {
+    delete process.env.INDESIGN_ALLOW_ARBITRARY_CODE;
+    const locked = await names();
+    assert.ok(!locked.includes('execute_indesign_code'), 'listed although locked');
+    process.env.INDESIGN_ALLOW_ARBITRARY_CODE = 'yes';
+    assert.deepEqual(await names(), locked);
+    process.env.INDESIGN_ALLOW_ARBITRARY_CODE = '1';
+    const open = await names();
+    assert.deepEqual(open.filter((n) => n !== 'execute_indesign_code'), locked);
+    assert.equal(open.length, locked.length + 1);
+  } finally {
+    if (saved === undefined) delete process.env.INDESIGN_ALLOW_ARBITRARY_CODE;
+    else process.env.INDESIGN_ALLOW_ARBITRARY_CODE = saved;
+    await client.close();
+  }
 });
 
 test('execute_indesign_code opens only for the exact value 1', async () => {

@@ -108,6 +108,14 @@ const PLACE_FIT_OPTIONS = new Set([
   'CONTENT_TO_FRAME', 'CENTER_CONTENT', 'APPLY_FRAME_FITTING_OPTIONS',
 ]);
 
+/**
+ * Only the exact value "1" opts in; "no", "off" or a typo must keep
+ * execute_indesign_code locked.
+ */
+function arbitraryCodeAllowed() {
+  return process.env.INDESIGN_ALLOW_ARBITRARY_CODE === '1';
+}
+
 class InDesignMCPServer {
   constructor() {
     this.server = new Server(
@@ -189,8 +197,7 @@ class InDesignMCPServer {
   }
 
   setupToolHandlers() {
-    this.server.setRequestHandler(ListToolsRequestSchema, async () => ({
-      tools: [
+    const tools = [
         // =================== DOCUMENT MANAGEMENT ===================
         {
           name: 'get_document_info',
@@ -1876,7 +1883,12 @@ class InDesignMCPServer {
             required: ['filePath'],
           },
         },
-      ],
+    ];
+
+    // A locked tool is not offered: the model would only try it, and its
+    // description advertises the switch. Calling it anyway is still refused.
+    this.server.setRequestHandler(ListToolsRequestSchema, async () => ({
+      tools: tools.filter((t) => t.name !== 'execute_indesign_code' || arbitraryCodeAllowed()),
     }));
 
     this.server.setRequestHandler(CallToolRequestSchema, async (request, { signal }) => {
@@ -4766,10 +4778,8 @@ class InDesignMCPServer {
   async executeInDesignCode(args) {
     const code = (typeof args === 'string') ? args : args.code;
     
-    // Security: Check if arbitrary code execution is allowed. Only the exact
-    // value "1" opts in; "no", "off" or a typo must keep the tool locked.
-    const allowArbitraryCode = process.env.INDESIGN_ALLOW_ARBITRARY_CODE;
-    if (allowArbitraryCode !== '1') {
+    // Security: Check if arbitrary code execution is allowed.
+    if (!arbitraryCodeAllowed()) {
       throw new McpError(
         ErrorCode.InvalidRequest,
         `Arbitrary code execution is disabled for security reasons.

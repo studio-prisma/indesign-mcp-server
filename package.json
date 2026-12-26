@@ -1,7 +1,7 @@
 {
   "name": "indesign-mcp-server",
   "version": "4.0.0",
-  "description": "MCP server for Adobe InDesign. Windows and macOS, 89 tools, validated arguments, one undo step per call, and generic access to the rest of the DOM.",
+  "description": "MCP server for Adobe InDesign. Windows and macOS, 88 tools, validated arguments, one undo step per call, and generic access to the rest of the DOM.",
   "main": "index.js",
   "type": "module",
   "scripts": {

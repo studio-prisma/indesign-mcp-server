@@ -4,12 +4,12 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![InDesign 21.x](https://img.shields.io/badge/InDesign-21.x-ff3366.svg)](https://www.adobe.com/products/indesign.html)
 [![Node 18+](https://img.shields.io/badge/Node-18%2B-339933.svg)](https://nodejs.org/)
-[![Tools 89](https://img.shields.io/badge/tools-89-6236ff.svg)](#was-er-kann)
+[![Tools 88](https://img.shields.io/badge/tools-88-6236ff.svg)](#was-er-kann)
 [![Tests 333](https://img.shields.io/badge/tests-333-brightgreen.svg)](#tests)
 
 Adobe InDesign aus Claude Desktop oder einem beliebigen MCP-Client steuern —
 Dokumente aufbauen, Text und Bilder setzen, Bestehendes umgestalten und
-umsortieren, das Ergebnis vor dem Export prüfen. 89 Werkzeuge, jedes Argument
+umsortieren, das Ergebnis vor dem Export prüfen. 88 Werkzeuge, jedes Argument
 geprüft, ein Undo-Schritt je Aufruf, dazu generischer Zugriff auf den Rest des
 DOM.
 
