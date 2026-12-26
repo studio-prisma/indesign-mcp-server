@@ -73,8 +73,10 @@ jobs:
         run: |
           TAG="${{ steps.tag.outputs.name }}"
           VERSION="${TAG#v}"
-          npm ci --omit=dev
-          npm pack
+          # No install or lifecycle scripts: this job holds a token that can
+          # write releases, and no dependency needs one.
+          npm ci --omit=dev --ignore-scripts
+          npm pack --ignore-scripts
           ASSET="indesign-mcp-server-${VERSION}.tgz"
           if [ ! -f "$ASSET" ]; then
             echo "::error::npm pack did not produce $ASSET"

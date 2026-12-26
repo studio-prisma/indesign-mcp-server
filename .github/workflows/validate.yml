@@ -73,7 +73,7 @@ jobs:
           node-version: ${{ matrix.node }}
 
       - name: Install
-        run: npm ci
+        run: npm ci --ignore-scripts
 
       - name: Run tests
         run: npm test
@@ -93,7 +93,7 @@ jobs:
           node-version: 22
 
       - name: Install
-        run: npm ci
+        run: npm ci --ignore-scripts
 
       - name: npm audit
         run: npm audit --audit-level=high
