@@ -36,6 +36,9 @@ keep working syntactically, but the argument has no effect.
 - **Locked tool not listed (ID-7).** `execute_indesign_code` appears in the
   tool list only with `INDESIGN_ALLOW_ARBITRARY_CODE=1`. Calling it without
   the variable is refused as before. 88 tools are listed by default.
+- **Release build without install scripts (ID-8).** The release job runs
+  `npm ci` and `npm pack` with `--ignore-scripts`, and so do the test and
+  audit jobs. A dependency can no longer run code next to the release token.
 
 ### Added
 
