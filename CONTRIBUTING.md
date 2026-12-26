@@ -91,7 +91,7 @@ ci: pin actions to major versions
 Maintainer only.
 
 1. `## [Unreleased]` → `## [X.Y.Z] - YYYY-MM-DD`, add a fresh empty `Unreleased` block
-2. bump the version in the manifest — it lives in exactly one place
+2. bump the version in the manifest — it lives in exactly one place. On a new minor or major version, update the table in `SECURITY.md` too; the test suite checks it
 3. `git commit -m "chore(release): vX.Y.Z"`, merge via PR
 4. `git tag -a vX.Y.Z -m "vX.Y.Z"` from the merged `main`, push the tag
 5. the release workflow builds the artifact and publishes the notes from the changelog

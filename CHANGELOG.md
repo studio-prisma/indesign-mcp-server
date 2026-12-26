@@ -39,6 +39,8 @@ keep working syntactically, but the argument has no effect.
 - **Release build without install scripts (ID-8).** The release job runs
   `npm ci` and `npm pack` with `--ignore-scripts`, and so do the test and
   audit jobs. A dependency can no longer run code next to the release token.
+- **SECURITY.md names the supported version again (ID-9).** It still said
+  2.2.x. A test now compares it with the manifest.
 
 ### Added
 

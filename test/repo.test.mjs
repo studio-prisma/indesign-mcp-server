@@ -34,3 +34,9 @@ test('ID-8: every checkout drops the token', () => {
     }
   }
 });
+
+test('ID-9: SECURITY.md names the current minor release as supported', () => {
+  const [major, minor] = JSON.parse(read('package.json')).version.split('.');
+  const supported = [...read('SECURITY.md').matchAll(/^\| `([^`]+)` \| yes \|$/gm)].map((m) => m[1]);
+  assert.deepEqual(supported, [`${major}.${minor}.x`]);
+});
