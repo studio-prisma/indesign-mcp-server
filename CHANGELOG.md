@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Base: upstream v1.0.0 (6cc1192)
 
+## [5.0.0] - 2026-12-26
+
 **Upgrading (breaking):** saving under a path, closing, exporting, packaging,
 data merge and deleting now need a confirmation dialog shown by the MCP
 client. Clients without form elicitation, Claude Desktop chat among them,
@@ -504,7 +506,8 @@ First release of this fork of
 - **`insert_markdown_text`** emitted a template literal into the ExtendScript.
   ExtendScript is ES3 and has no template literals.
 
-[Unreleased]: https://github.com/studio-prisma/indesign-mcp-server/compare/v4.0.0...HEAD
+[Unreleased]: https://github.com/studio-prisma/indesign-mcp-server/compare/v5.0.0...HEAD
+[5.0.0]: https://github.com/studio-prisma/indesign-mcp-server/compare/v4.0.0...v5.0.0
 [4.0.0]: https://github.com/studio-prisma/indesign-mcp-server/compare/v3.0.1...v4.0.0
 [3.0.1]: https://github.com/studio-prisma/indesign-mcp-server/compare/v3.0.0...v3.0.1
 [3.0.0]: https://github.com/studio-prisma/indesign-mcp-server/compare/v2.2.1...v3.0.0

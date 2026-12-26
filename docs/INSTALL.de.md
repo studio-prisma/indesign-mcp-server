@@ -200,7 +200,7 @@ npm ci --omit=dev
 
 Vorher den CHANGELOG-Abschnitt der neuen Version lesen; eine Major-Version
 ändert Konfigurationsverhalten (3.0.0: `INDESIGN_ALLOWED_DIRS` ersetzt das
-Home-Verzeichnis, statt es zu ergänzen; nach 4.0.0: zerstörende Werkzeuge brauchen
+Home-Verzeichnis, statt es zu ergänzen; 5.0.0: zerstörende Werkzeuge brauchen
 einen Bestätigungsdialog oder `INDESIGN_ALLOW_UNCONFIRMED`). Claude Desktop neu starten, dann
 Schritt 3 und das Security-Gate wiederholen.
 

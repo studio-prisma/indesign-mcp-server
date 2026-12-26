@@ -195,7 +195,7 @@ npm ci --omit=dev
 
 Read the CHANGELOG section of the new version first; a major version changes
 configuration behaviour (3.0.0: `INDESIGN_ALLOWED_DIRS` replaces the home
-directory instead of adding to it; after 4.0.0: destructive tools need a
+directory instead of adding to it; 5.0.0: destructive tools need a
 confirmation dialog or `INDESIGN_ALLOW_UNCONFIRMED`). Restart Claude Desktop, then repeat step 3
 and the security gate.
 
