@@ -16,7 +16,7 @@ import os from 'node:os';
 import path from 'node:path';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
-import { validateFilePath, buildAllowedDirs, EXT } from '../lib/jsx-safe.js';
+import { validateFilePath, buildAllowedDirs, systemDirs, EXT } from '../lib/jsx-safe.js';
 import * as exporters from '../lib/export-tools.js';
 import * as g from '../lib/generic-tools.js';
 
@@ -179,6 +179,58 @@ test('ID-4: a link whose target does not exist yet is refused', (t) => {
     fs.rmSync(link, { force: true, recursive: false });
     fs.rmSync(outside, { force: true, recursive: true });
   }
+});
+
+// ------------------------------------------------------------------ ID-6
+
+test('ID-6: Windows system folders follow the environment, not C:', () => {
+  const dirs = systemDirs({
+    SystemDrive: 'D:', SystemRoot: 'D:\\WINNT', ProgramFiles: 'E:\\Programs',
+    'ProgramFiles(x86)': 'E:\\Programs (x86)', ProgramData: 'F:\\Data',
+  }, 'win32');
+  for (const d of ['D:\\WINNT', 'E:\\Programs', 'E:\\Programs (x86)', 'F:\\Data',
+    'D:\\Program Files', 'C:\\Windows']) {
+    assert.ok(dirs.includes(d), `missing: ${d}`);
+  }
+});
+
+test('ID-6: a reduced environment still covers the default folders', () => {
+  const names = ['Windows', 'Program Files', 'Program Files (x86)', 'ProgramData'];
+  assert.deepEqual(systemDirs({}, 'win32').sort(), names.map((n) => `C:\\${n}`).sort());
+  // Only SystemRoot, as several MCP clients pass it: its drive is covered too.
+  const dirs = systemDirs({ SystemRoot: 'D:\\Windows' }, 'win32');
+  for (const n of names) assert.ok(dirs.includes(`D:\\${n}`), `missing: D:\\${n}`);
+});
+
+test('ID-6: a blank, relative or drive-root value adds nothing', () => {
+  const plain = systemDirs({}, 'win32');
+  for (const value of ['', ' ', 'Windows', 'D:', 'D:\\', '\\\\server\\share']) {
+    assert.deepEqual(systemDirs({ ProgramFiles: value }, 'win32'), plain, JSON.stringify(value));
+  }
+});
+
+test('ID-6: the gate refuses a system folder that is not on its default path', (t) => {
+  if (process.platform !== 'win32') {
+    t.skip('Windows only');
+    return;
+  }
+  const saved = process.env.ProgramFiles;
+  const dir = path.join(WORK, 'Programs');
+  try {
+    process.env.ProgramFiles = dir;
+    assert.throws(() => validateFilePath(path.join(dir, 'x.pdf'), [WORK]), /system directory/);
+    assert.ok(validateFilePath(path.join(WORK, 'Programs2', 'x.pdf'), [WORK]));
+  } finally {
+    if (saved === undefined) delete process.env.ProgramFiles;
+    else process.env.ProgramFiles = saved;
+  }
+});
+
+test('ID-6: system folders are refused even when an allowed directory contains them', () => {
+  const inside = process.platform === 'win32'
+    ? path.join(process.env.SystemRoot, 'x.pdf')
+    : '/etc/x.pdf';
+  assert.throws(() => validateFilePath(inside, [path.parse(inside).root]), /system directory/);
 });
 
 // ------------------------------------------------------------------ ID-2
