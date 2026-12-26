@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Base: upstream v1.0.0 (6cc1192)
 
+### Security
+
+- **Links with a missing target (ID-4, remainder).** A symlink or junction
+  inside an allowed folder whose target does not exist yet passed the path
+  check unresolved, and a write through a symlink creates the target. Such a
+  link is now refused, and so is a path that cannot be resolved at all.
+
 ### Added
 
 - InDesign 2027 on Windows: its ProgID is tried first. If several versions are
