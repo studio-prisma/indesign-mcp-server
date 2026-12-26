@@ -14,7 +14,7 @@ Thanks for taking the time. This project is small and maintained in spare time â
 git clone https://github.com/studio-prisma/indesign-mcp-server.git
 cd indesign-mcp-server
 npm ci
-npm test          # 306 cases, no InDesign required
+npm test          # 356 cases, no InDesign required
 ```
 
 The test suite mocks the platform driver, so you can work on argument
@@ -28,7 +28,7 @@ Requirements are listed in [README.md](README.md#requirements). State versions y
 
 ```bash
 npm run lint      # syntax check
-npm test          # 306 cases
+npm test          # 356 cases
 ```
 
 If your change touches a script template, `npm test` is not optional:
