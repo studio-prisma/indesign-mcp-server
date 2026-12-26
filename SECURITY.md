@@ -6,7 +6,7 @@ Only the latest minor release receives security fixes. Older tags are archived, 
 
 | Version | Supported |
 |---|---|
-| `4.0.x` | yes |
+| `5.0.x` | yes |
 | everything older | no |
 
 ## Reporting a Vulnerability
