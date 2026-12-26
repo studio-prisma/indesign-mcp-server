@@ -35,6 +35,10 @@ Expected response: an acknowledgement within 7 days, an assessment within 30. Th
   property, or an application setting other than the find/change preferences.
 - Reaching `execute_indesign_code` without `INDESIGN_ALLOW_ARBITRARY_CODE`
   being set.
+- A destructive tool that runs without a yes from the user: when the client
+  supports form elicitation, or when it does not and
+  `INDESIGN_ALLOW_UNCONFIRMED` is not `1`. Tool arguments that forge the
+  text of the confirmation dialog count as well.
 - A temp file that is readable or writable by another local user, or that
   survives process exit with document content in it.
 - Command injection into the PowerShell or osascript runner, including
@@ -56,6 +60,9 @@ execution is not required.
 - **`execute_indesign_code` with `INDESIGN_ALLOW_ARBITRARY_CODE` set.** That
   switch exists to run arbitrary ExtendScript. It bypasses every check here by
   design, which is why it is off unless explicitly enabled.
+- **Missing questions with `INDESIGN_ALLOW_UNCONFIRMED=1`** on a client
+  without elicitation. The operator chose to rely on the approval prompt of
+  the client. The same goes for a client that answers dialogs on its own.
 - **Tools acting on `app.activeDocument`.** There is no document selection;
   a call can hit whichever document is in front. Documented, not a finding.
 - Anything requiring an already-compromised account, or InDesign itself being

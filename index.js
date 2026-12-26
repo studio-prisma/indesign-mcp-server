@@ -10,6 +10,7 @@ import {
   McpError,
   ReadResourceRequestSchema,
 } from '@modelcontextprotocol/sdk/types.js';
+import fs from 'node:fs';
 import { createRequire } from 'node:module';
 // Script execution lives entirely in the platform driver (Windows ->
 // PowerShell/COM, macOS -> osascript). The server itself knows nothing
@@ -31,6 +32,8 @@ import {
   json,
   numList,
 } from './lib/jsx-safe.js';
+// Destructive operations are confirmed by the user, never by the model.
+import { confirmWithUser, withCallSignal } from './lib/confirm.js';
 // Inspecting and manipulating page items. Separate module because these
 // build larger scripts than the one-liners inline below.
 import * as layout from './lib/layout-tools.js';
@@ -127,6 +130,9 @@ class InDesignMCPServer {
     // path.delimiter — ';' on Windows, so a drive letter stays intact.
     this.allowedDirectories = buildAllowedDirs();
 
+    // Tail of the queue in runExclusive().
+    this.pending = Promise.resolve();
+
     this.setupToolHandlers();
     this.setupResourceHandlers();
   }
@@ -139,44 +145,32 @@ class InDesignMCPServer {
     return validateFilePath(filePath, this.allowedDirectories, opts);
   }
 
-  // Security: User confirmation for destructive operations
-  // Not async: it only ever throws. As an async method the rejection was
-  // never awaited by validateDestructiveOperation, so it surfaced as an
-  // unhandled rejection while the caller carried on and performed the
-  // operation anyway - the confirmation gate did not actually gate.
-  requireUserConfirmation(operation, target, details = '') {
-    const warningMessage = `
-⚠️  DESTRUCTIVE OPERATION WARNING ⚠️
-
-Operation: ${operation}
-Target: ${target}
-${details ? `Details: ${details}` : ''}
-
-This operation may:
-- Overwrite existing files
-- Permanently delete data
-- Modify system files
-
-Type 'CONFIRM' to proceed or 'CANCEL' to abort:`;
-
-    // In a real implementation, this would show a dialog or CLI prompt
-    // For MCP context, we throw an error requiring explicit confirmation
-    throw new McpError(
-      ErrorCode.InvalidRequest,
-      `Security confirmation required for destructive operation: ${operation} on ${target}. 
-      
-Add 'confirmDestructive: true' parameter to bypass this safety check.
-      
-CAUTION: Only do this if you understand the risks and have verified the operation details.`
-    );
+  /**
+   * Ask the user before something is overwritten or deleted. Always awaited,
+   * and always called after the script was built: arguments are validated
+   * first, so nobody is asked about a call that would be refused anyway.
+   */
+  confirmDestructive(operation, target, effect) {
+    return confirmWithUser(this.server, { operation, target, effect });
   }
 
-  // Security: Check if user has explicitly confirmed destructive operation
-  validateDestructiveOperation(args, operation, target) {
-    if (!args.confirmDestructive) {
-      this.requireUserConfirmation(operation, target);
-    }
-    // User has explicitly confirmed - proceed with operation
+  /** What a write to this file means, for the confirmation dialog. */
+  fileEffect(file) {
+    return fs.existsSync(file)
+      ? 'The file exists and will be overwritten.'
+      : 'A new file will be written.';
+  }
+
+  /**
+   * One tool call at a time. While a confirmation is open the event loop is
+   * free, and a second call could shift the object indices or bring another
+   * document to the front - the user would then confirm one thing and get
+   * another.
+   */
+  runExclusive(fn) {
+    const run = this.pending.then(fn);
+    this.pending = run.catch(() => {});
+    return run;
   }
 
   setupResourceHandlers() {
@@ -242,7 +236,6 @@ CAUTION: Only do this if you understand the risks and have verified the operatio
             type: 'object',
             properties: {
               filePath: { type: 'string', description: 'Optional: Save as new file path' },
-              confirmDestructive: { type: 'boolean', description: 'REQUIRED: Confirm overwrite of existing files', default: false },
             },
           },
         },
@@ -253,7 +246,6 @@ CAUTION: Only do this if you understand the risks and have verified the operatio
             type: 'object',
             properties: {
               save: { type: 'boolean', description: 'Save before closing', default: false },
-              confirmDestructive: { type: 'boolean', description: 'REQUIRED: Confirm potential data loss', default: false },
             },
           },
         },
@@ -278,7 +270,6 @@ CAUTION: Only do this if you understand the risks and have verified the operatio
             type: 'object',
             properties: {
               pageIndex: { type: 'number', description: 'Page index to delete' },
-              confirmDestructive: { type: 'boolean', description: 'REQUIRED: Confirm page deletion', default: false },
             },
             required: ['pageIndex'],
           },
@@ -875,7 +866,6 @@ CAUTION: Only do this if you understand the risks and have verified the operatio
               includeSlug: { type: 'boolean', description: 'Include slug area', default: false },
               colorProfile: { type: 'string', description: 'Color profile for export' },
               jpegQuality: { type: 'string', enum: ['Low', 'Medium', 'High', 'Maximum'], default: 'High' },
-              confirmDestructive: { type: 'boolean', description: 'REQUIRED: Confirm file overwrite', default: false },
             },
             required: ['filePath'],
           },
@@ -891,7 +881,6 @@ CAUTION: Only do this if you understand the risks and have verified the operatio
               resolution: { type: 'number', description: 'Export resolution in DPI', default: 300 },
               pageRange: { type: 'string', description: 'Page range', default: 'all' },
               includeBleed: { type: 'boolean', description: 'Include bleed area', default: false },
-              confirmDestructive: { type: 'boolean', description: 'REQUIRED: Confirm folder write access', default: false },
             },
             required: ['folderPath'],
           },
@@ -906,7 +895,6 @@ CAUTION: Only do this if you understand the risks and have verified the operatio
               version: { type: 'string', enum: ['EPUB2', 'EPUB3'], default: 'EPUB3' },
               includeImages: { type: 'boolean', description: 'Include images', default: true },
               imageFormat: { type: 'string', enum: ['PNG', 'JPEG', 'GIF'], default: 'PNG' },
-              confirmDestructive: { type: 'boolean', description: 'REQUIRED: Confirm file overwrite', default: false },
             },
             required: ['filePath'],
           },
@@ -921,7 +909,6 @@ CAUTION: Only do this if you understand the risks and have verified the operatio
               includeLinkedFiles: { type: 'boolean', description: 'Include linked files', default: true },
               includeFonts: { type: 'boolean', description: 'Include fonts', default: true },
               createReport: { type: 'boolean', description: 'Create packaging report', default: true },
-              confirmDestructive: { type: 'boolean', description: 'REQUIRED: Confirm package creation', default: false },
             },
             required: ['folderPath'],
           },
@@ -979,7 +966,6 @@ CAUTION: Only do this if you understand the risks and have verified the operatio
               outputFolder: { type: 'string', description: 'Output folder for merged documents' },
               fileFormat: { type: 'string', enum: ['INDD', 'PDF', 'BOTH'], default: 'PDF' },
               recordRange: { type: 'string', description: 'Record range (e.g., "1-10", "all")', default: 'all' },
-              confirmDestructive: { type: 'boolean', description: 'REQUIRED: Confirm bulk file creation', default: false },
             },
             required: ['dataSourcePath', 'outputFolder'],
           },
@@ -1065,7 +1051,7 @@ CAUTION: Only do this if you understand the risks and have verified the operatio
         {
           name: 'delete_object',
           description:
-            'Delete an object from a page. Requires confirmDestructive: true. ' +
+            'Delete an object from a page. The user is asked to confirm. ' +
             'Indices of the remaining objects shift afterwards, so re-run ' +
             'inspect_page before addressing another one.',
           inputSchema: {
@@ -1073,10 +1059,6 @@ CAUTION: Only do this if you understand the risks and have verified the operatio
             properties: {
               pageIndex: { type: 'number', description: 'Page index, 0-based', default: 0 },
               objectIndex: { type: 'number', description: 'Object index from inspect_page' },
-              confirmDestructive: {
-                type: 'boolean',
-                description: 'Must be true - deleting cannot be undone through this server',
-              },
             },
             required: ['objectIndex'],
           },
@@ -1722,7 +1704,8 @@ CAUTION: Only do this if you understand the risks and have verified the operatio
             'bringToFront, bringForward, sendBackward, sendToBack, flipItem, ' +
             'move, resize, duplicate, select, clearTransformations, detach, ' +
             'override, changeText, changeGrep, merge, unmerge, convertToText, ' +
-            'ungroup, recompose. Arguments are typed like ' +
+            'ungroup, recompose. The user is asked to confirm remove. ' +
+            'Arguments are typed like ' +
             'property values. Methods outside the list are refused - this is a ' +
             'way to act on objects, not a way to run scripts.',
           inputSchema: {
@@ -1889,7 +1872,6 @@ CAUTION: Only do this if you understand the risks and have verified the operatio
             type: 'object',
             properties: {
               filePath: { type: 'string', description: 'Output .idml file path' },
-              confirmDestructive: { type: 'boolean', description: 'REQUIRED: Confirm file overwrite', default: false },
             },
             required: ['filePath'],
           },
@@ -1897,12 +1879,18 @@ CAUTION: Only do this if you understand the risks and have verified the operatio
       ],
     }));
 
-    this.server.setRequestHandler(CallToolRequestSchema, async (request) => {
-      const { name, arguments: args } = request.params;
+    this.server.setRequestHandler(CallToolRequestSchema, async (request, { signal }) => {
+      // A tool without required arguments may be called without any.
+      const { name, arguments: args = {} } = request.params;
       // Everything this call does inside InDesign becomes one undo step named
       // after the tool. Without it the history fills with InDesign's own
       // labels for each internal operation, in the interface language.
-      return withUndoLabel(name, () => this.dispatchTool(name, args));
+      return this.runExclusive(() => {
+        // Cancelled while it was waiting for its turn.
+        signal.throwIfAborted();
+        return withCallSignal(signal, () =>
+          withUndoLabel(name, () => this.dispatchTool(name, args)));
+      });
     });
   }
 
@@ -2208,13 +2196,11 @@ CAUTION: Only do this if you understand the risks and have verified the operatio
   async saveDocument(args) {
     const { filePath } = args;
     
-    // Security: Require confirmation for destructive file operations
-    if (filePath) {
-      this.validateDestructiveOperation(args, 'SAVE DOCUMENT', filePath);
-    }
-    
-    // Security: Validate file path if provided
+    // Security: Validate file path if provided, then have the user confirm it
     const validatedPath = filePath ? this.validateFilePath(filePath, { extensions: EXT.save }) : null;
+    if (validatedPath) {
+      await this.confirmDestructive('Save document as', validatedPath, this.fileEffect(validatedPath));
+    }
     
     const script = `
       if (app.documents.length === 0) {
@@ -2249,9 +2235,11 @@ CAUTION: Only do this if you understand the risks and have verified the operatio
     
     // Security: Require confirmation if closing with save or potential data loss
     if (save) {
-      this.validateDestructiveOperation(args, 'CLOSE AND SAVE DOCUMENT', 'current document');
+      await this.confirmDestructive('Close document', 'the active document',
+        'It is saved first and overwrites its file.');
     } else {
-      this.validateDestructiveOperation(args, 'CLOSE WITHOUT SAVING', 'unsaved changes will be lost');
+      await this.confirmDestructive('Close document', 'the active document',
+        'Unsaved changes will be lost.');
     }
     
     const script = `
@@ -2314,7 +2302,9 @@ CAUTION: Only do this if you understand the risks and have verified the operatio
     const { pageIndex } = args;
     
     // Security: Require confirmation for page deletion
-    this.validateDestructiveOperation(args, 'DELETE PAGE', `page ${pageIndex + 1} and all its content`);
+    const pageNumber = Number(index(pageIndex, { name: 'pageIndex' })) + 1;
+    await this.confirmDestructive('Delete page', `page ${pageNumber} of the active document`,
+      'Everything on it is deleted.');
     
     const script = `
       if (app.documents.length === 0) {
@@ -3837,7 +3827,14 @@ CAUTION: Only do this if you understand the risks and have verified the operatio
   }
 
   async callMethod(args) {
-    const result = await executeInDesignScript(generic.callMethod(args));
+    const script = generic.callMethod(args);
+    // The same deletion as delete_object by another name.
+    // String() as in enumOf(), which also takes ['remove'].
+    if (String(args.method) === 'remove') {
+      await this.confirmDestructive('Remove', JSON.stringify(args.target),
+        'It is deleted from the active document.');
+    }
+    const result = await executeInDesignScript(script);
     return this.formatResponse(result, "Call Method");
   }
 
@@ -3864,8 +3861,12 @@ CAUTION: Only do this if you understand the risks and have verified the operatio
   }
 
   async deleteObject(args) {
-    this.validateDestructiveOperation(args, 'delete object', `object ${args.objectIndex}`);
-    const result = await executeInDesignScript(layout.deleteObject(args));
+    const script = layout.deleteObject(args);
+    const pageNumber = Number(index(args.pageIndex ?? 0, { name: 'pageIndex' })) + 1;
+    await this.confirmDestructive('Delete object',
+      `object ${index(args.objectIndex, { name: 'objectIndex' })} on page ${pageNumber}`,
+      'It is deleted from the active document.');
+    const result = await executeInDesignScript(script);
     return this.formatResponse(result, "Delete Object");
   }
 
@@ -4674,14 +4675,18 @@ CAUTION: Only do this if you understand the risks and have verified the operatio
 
   // =================== EXPORT FUNCTIONS ===================
   async exportPDF(args) {
-    this.validateDestructiveOperation(args, 'EXPORT PDF', args.filePath);
-    const result = await executeInDesignScript(exporters.exportPDF(args));
+    const script = exporters.exportPDF(args);
+    const file = this.validateFilePath(args.filePath, { extensions: EXT.pdf });
+    await this.confirmDestructive('Export PDF', file, this.fileEffect(file));
+    const result = await executeInDesignScript(script);
     return this.formatResponse(result, "Export PDF");
   }
 
   async exportImages(args) {
-    this.validateDestructiveOperation(args, 'EXPORT IMAGES', args.folderPath);
-    const result = await executeInDesignScript(exporters.exportImages(args));
+    const script = exporters.exportImages(args);
+    await this.confirmDestructive('Export images', this.validateFilePath(args.folderPath),
+      'Files of the same name in this folder will be overwritten.');
+    const result = await executeInDesignScript(script);
     return this.formatResponse(result, "Export Images");
   }
 
@@ -4713,25 +4718,28 @@ CAUTION: Only do this if you understand the risks and have verified the operatio
   }
 
   async exportIDML(args) {
-    this.validateDestructiveOperation(args, 'EXPORT IDML', args.filePath);
-    const result = await executeInDesignScript(exporters.exportIDML(args));
+    const script = exporters.exportIDML(args);
+    const file = this.validateFilePath(args.filePath, { extensions: EXT.idml });
+    await this.confirmDestructive('Export IDML', file, this.fileEffect(file));
+    const result = await executeInDesignScript(script);
     return this.formatResponse(result, 'Export IDML');
   }
 
   async exportEPUB(args) {
-    this.validateDestructiveOperation(args, 'EXPORT EPUB', args.filePath);
-    const result = await executeInDesignScript(exporters.exportEPUB(args));
+    const script = exporters.exportEPUB(args);
+    const file = this.validateFilePath(args.filePath, { extensions: EXT.epub });
+    await this.confirmDestructive('Export EPUB', file, this.fileEffect(file));
+    const result = await executeInDesignScript(script);
     return this.formatResponse(result, "Export EPUB");
   }
 
   async packageDocument(args) {
     const { folderPath, includeLinkedFiles = true, includeFonts = true, createReport = true } = args;
 
-    // Security: Require confirmation for package creation
-    this.validateDestructiveOperation(args, 'PACKAGE DOCUMENT', folderPath);
-
-    // Security: Validate folder path
+    // Security: Validate folder path, then have the user confirm it
     const validatedPath = this.validateFilePath(folderPath);
+    await this.confirmDestructive('Package document', validatedPath,
+      'Files of the same name in this folder will be overwritten.');
 
     const script = `
       if (app.documents.length === 0) {
@@ -5027,12 +5035,11 @@ Usage: INDESIGN_ALLOW_ARBITRARY_CODE=1 node index.js`
   async dataMerge(args) {
     const { dataSourcePath, outputFolder, fileFormat = 'PDF', recordRange = 'all' } = args;
 
-    // Security: Require confirmation for bulk file creation
-    this.validateDestructiveOperation(args, 'DATA MERGE', `${outputFolder} (will create multiple files)`);
-
     // Security: Validate both data source and output paths
     const validatedDataSource = this.validateFilePath(dataSourcePath, { extensions: EXT.dataSource });
     const validatedOutputFolder = this.validateFilePath(outputFolder);
+    await this.confirmDestructive('Data merge', validatedOutputFolder,
+      'It writes several files and overwrites files of the same name.');
 
     const script = `
       if (app.documents.length === 0) {

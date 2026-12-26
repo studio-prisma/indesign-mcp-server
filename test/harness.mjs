@@ -32,6 +32,18 @@ export function withUndoLabel(label, fn) { return fn(); }
 `;
 
 let cached = null;
+let userAnswer = { action: 'accept', content: {} };
+
+/** Run fn while the stand-in user answers every confirmation like this. */
+export async function withUserAnswer(action, fn) {
+  const saved = userAnswer;
+  userAnswer = { action };
+  try {
+    return await fn();
+  } finally {
+    userAnswer = saved;
+  }
+}
 
 /** Load the server once, with the driver mocked. */
 export async function loadServer() {
@@ -59,13 +71,20 @@ export async function loadServer() {
   try {
     fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(dir, 'node_modules'), 'junction');
   } catch {
-    /* symlink not permitted — the package.json below still sets module type */
+    /* symlink not permitted — the tests that need the SDK then fail */
   }
-  fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ type: 'module' }), 'utf8');
+  // The real manifest: module type, and the version the server announces.
+  fs.copyFileSync(path.join(ROOT, 'package.json'), path.join(dir, 'package.json'));
 
   const mod = await import(pathToFileURL(path.join(dir, 'index.js')).href);
   const drv = await import(pathToFileURL(path.join(dir, 'lib', 'indesign-driver.js')).href);
-  cached = { server: new mod.InDesignMCPServer(), captured: drv.captured, dir };
+  const server = new mod.InDesignMCPServer();
+  // No client is connected here. Stand in for one whose user agrees to
+  // everything, so the destructive tools still produce a script to check;
+  // confirm.test.mjs covers the question itself against a real client.
+  server.server.getClientCapabilities = () => ({ elicitation: { form: {} } });
+  server.server.elicitInput = async () => userAnswer;
+  cached = { server, captured: drv.captured, dir, InDesignMCPServer: mod.InDesignMCPServer };
   return cached;
 }
 

@@ -117,6 +117,35 @@ Autostart- und Skriptordner gesperrt (`.ssh`, Autostart, `LaunchAgents`,
 Adobe-Skriptordner, Shell-Profile), und jedes Dateiwerkzeug nimmt nur die
 Endungen an, mit denen es arbeitet.
 
+### Zerstörende Vorgänge bestätigen
+
+Speichern unter einem Pfad, Schließen, Exportieren, Verpacken,
+Datenzusammenführung und das Löschen einer Seite oder eines Objekts brauchen
+ein Ja von **dir**, nicht vom Modell. Der Server fragt über MCP-Elicitation:
+Der Client zeigt einen Dialog mit dem aufgelösten Pfad oder dem Objekt und der
+Folge. Alles außer einem Ja — ablehnen, Dialog schließen, fünf Minuten keine
+Antwort — lässt Dokument und Datenträger unberührt. Das Modell kann den Dialog
+nicht beantworten, und das frühere Argument `confirmDestructive` hat keine
+Wirkung mehr.
+
+| Dein Client | Was passiert |
+|---|---|
+| unterstützt Formular-Elicitation (z. B. Claude Code im Terminal) | du wirst jedes Mal gefragt |
+| unterstützt sie nicht | diese Werkzeuge lehnen ab, alles andere funktioniert |
+| unterstützt sie nicht, und `INDESIGN_ALLOW_UNCONFIRMED=1` ist gesetzt | sie laufen ohne Rückfrage dieses Servers |
+
+Claude Desktop gehört im Chat zur zweiten Zeile (Stand Dezember 2026): Es zeigt keine Dialoge für
+Server mit Protokollversion 2025-11-25, und die spricht das hier verwendete
+SDK. `INDESIGN_ALLOW_UNCONFIRMED` kommt in den `env`-Block neben
+`INDESIGN_ALLOWED_DIRS`. Nur setzen, wenn der Client vor jedem
+Werkzeugaufruf fragt, und dort für die genannten Werkzeuge nicht „immer
+erlauben“ wählen — diese Rückfrage ist dann die einzige. Es zählt nur der
+genaue Wert `1`, und ein Client, der Dialoge zeigen kann, zeigt sie weiterhin.
+
+Nicht erfasst: `save_document` ohne Pfad, das das offene Dokument in seine
+eigene Datei speichert, und Änderungen, die nichts löschen, etwa Verschieben
+oder Formatieren.
+
 `INDESIGN_ALLOW_ARBITRARY_CODE` **nicht** setzen. Die Variable schaltet ein
 Werkzeug frei, das beliebiges ExtendScript ausführt, und umgeht damit jede
 hier beschriebene Prüfung.

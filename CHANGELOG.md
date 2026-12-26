@@ -9,8 +9,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Base: upstream v1.0.0 (6cc1192)
 
+**Upgrading (breaking):** saving under a path, closing, exporting, packaging,
+data merge and deleting now need a confirmation dialog shown by the MCP
+client. Clients without form elicitation, Claude Desktop chat among them,
+get a refusal for these tools until the operator sets
+`INDESIGN_ALLOW_UNCONFIRMED=1`. Scripts that pass `confirmDestructive: true`
+keep working syntactically, but the argument has no effect.
+
 ### Security
 
+- **The user confirms, not the model (ID-5).** `confirmDestructive` was an
+  argument the model set itself, and the refusal explained how. The question
+  now goes to the user through MCP elicitation and names the resolved path and
+  the effect. Declining, closing the dialog, no answer within five minutes and
+  a cancelled call all leave InDesign untouched. `call_method` with `remove`
+  is asked about too; it deleted without any confirmation before.
 - **Links with a missing target (ID-4, remainder).** A symlink or junction
   inside an allowed folder whose target does not exist yet passed the path
   check unresolved, and a write through a symlink creates the target. Such a
@@ -28,6 +41,9 @@ Base: upstream v1.0.0 (6cc1192)
 
 ### Changed
 
+- Tool calls run one after another. A call that arrives while a confirmation
+  is open waits, so it cannot shift the index the user is being asked about.
+- `close_document` and `save_document` can be called without any arguments.
 - macOS: InDesign is addressed by its bundle ID (`com.adobe.InDesign`) instead
   of a list of versioned application names, taken over from upstream. This covers
   2027 and later versions, and errors from `osascript` are no longer replaced by

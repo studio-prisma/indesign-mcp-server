@@ -113,6 +113,33 @@ folders, credential, autostart and script folders (`.ssh`, Startup,
 `LaunchAgents`, Adobe script folders, shell profiles) stay refused, and every
 file tool only takes the extensions it works with.
 
+### Confirming destructive operations
+
+Saving under a path, closing, exporting, packaging, data merge and deleting a
+page or an object need a yes from **you**, not from the model. The server asks
+through MCP elicitation: the client shows a dialog with the resolved path or
+the object and what will happen. Anything but a yes — declining, closing the
+dialog, no answer within five minutes — leaves the document and the disk
+untouched. The model cannot answer the dialog, and the former argument
+`confirmDestructive` has no effect any more.
+
+| Your client | What happens |
+|---|---|
+| supports form elicitation (Claude Code in the terminal, for example) | you are asked each time |
+| does not | these tools refuse; everything else works |
+| does not, and you set `INDESIGN_ALLOW_UNCONFIRMED=1` | they run without a question from this server |
+
+Claude Desktop belongs to the second row in chat (as of December 2026): it shows no dialogs for a
+server that speaks protocol version 2025-11-25, which is what the SDK used
+here speaks. `INDESIGN_ALLOW_UNCONFIRMED` goes into the `env` block next to
+`INDESIGN_ALLOWED_DIRS`. Set it only if your client asks before it runs a
+tool, and do not choose "always allow" there for the tools above — that prompt
+is then the only one left. Only the exact value `1` counts, and a client that
+can show dialogs keeps showing them.
+
+Not covered: `save_document` without a path, which saves the open document to
+its own file, and changes that delete nothing, such as moving or formatting.
+
 Do **not** set `INDESIGN_ALLOW_ARBITRARY_CODE`. It unlocks a tool that runs
 arbitrary ExtendScript and bypasses every check described here.
 
