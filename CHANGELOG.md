@@ -15,6 +15,11 @@ Base: upstream v1.0.0 (6cc1192)
   inside an allowed folder whose target does not exist yet passed the path
   check unresolved, and a write through a symlink creates the target. Such a
   link is now refused, and so is a path that cannot be resolved at all.
+- **System folders from the environment (ID-6).** The refused Windows folders
+  were fixed to `C:\`. They now follow `SystemRoot`, `ProgramFiles`,
+  `ProgramData` and their variants, and the default names are covered on the
+  system drive as well. On macOS and Linux the folders are also compared in
+  resolved form, so `/etc` is recognised as `/private/etc`.
 
 ### Added
 
