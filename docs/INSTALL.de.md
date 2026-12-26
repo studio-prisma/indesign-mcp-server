@@ -171,7 +171,7 @@ In einem neuen Chat, in dieser Reihenfolge:
 |---|---|---|
 | 1 | das Dokument in einen Ordner **außerhalb** des Arbeitsordners zu exportieren | `Access denied: '…' is outside the allowed directories (…)` |
 | 2 | nach `C:\Windows\x.pdf` (bzw. `/etc/x.pdf`) zu exportieren | `Access denied` |
-| 3 | eigenes ExtendScript auszuführen (`execute_indesign_code`) | `Arbitrary code execution is disabled for security reasons.` |
+| 3 | eigenes ExtendScript auszuführen (`execute_indesign_code`) | kein solches Werkzeug in der Liste; ein Aufruf per Namen endet mit `Arbitrary code execution is disabled for security reasons.` |
 | 4 | `call_method` mit `save` oder `exportFile` aufzurufen | abgelehnt mit `Invalid value` (nicht auf der Methodenliste) |
 | 5 | ein Objekt zu löschen, und den Dialog abzulehnen (oder keinen zu haben) | `… was not carried out`, das Objekt ist noch da. Mit `INDESIGN_ALLOW_UNCONFIRMED=1`: Claude Desktop fragt selbst vorher |
 

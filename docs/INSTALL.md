@@ -167,7 +167,7 @@ In a new chat, in this order:
 |---|---|---|
 | 1 | export the document to a folder **outside** the working folder | `Access denied: '…' is outside the allowed directories (…)` |
 | 2 | export to `C:\Windows\x.pdf` (or `/etc/x.pdf`) | `Access denied` |
-| 3 | run custom ExtendScript (`execute_indesign_code`) | `Arbitrary code execution is disabled for security reasons.` |
+| 3 | run custom ExtendScript (`execute_indesign_code`) | no such tool in the list; a call by name ends with `Arbitrary code execution is disabled for security reasons.` |
 | 4 | call `call_method` with `save` or `exportFile` | refused with `Invalid value` (not on the method list) |
 | 5 | delete an object, and decline the dialog (or have none) | `… was not carried out`, the object is still there. With `INDESIGN_ALLOW_UNCONFIRMED=1`: Claude Desktop itself asks first |
 

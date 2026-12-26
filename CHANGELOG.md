@@ -33,6 +33,9 @@ keep working syntactically, but the argument has no effect.
   `ProgramData` and their variants, and the default names are covered on the
   system drive as well. On macOS and Linux the folders are also compared in
   resolved form, so `/etc` is recognised as `/private/etc`.
+- **Locked tool not listed (ID-7).** `execute_indesign_code` appears in the
+  tool list only with `INDESIGN_ALLOW_ARBITRARY_CODE=1`. Calling it without
+  the variable is refused as before. 88 tools are listed by default.
 
 ### Added
 
